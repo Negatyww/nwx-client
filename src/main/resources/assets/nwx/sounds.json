@@ -1,0 +1,92 @@
+{
+  "keypress": {
+    "sounds": [
+      "nwx:keypress"
+    ]
+  },
+  "keyrelease": {
+    "sounds": [
+      "nwx:keyrelease"
+    ]
+  },
+  "uwu": {
+    "sounds": [
+      "nwx:uwu"
+    ]
+  },
+  "disable": {
+    "sounds": [
+      "nwx:disable"
+    ]
+  },
+  "enable": {
+    "sounds": [
+      "nwx:enable"
+    ]
+  },
+  "moan1": {
+    "sounds": [
+      "nwx:moan1"
+    ]
+  },
+  "moan2": {
+    "sounds": [
+      "nwx:moan2"
+    ]
+  },
+  "moan3": {
+    "sounds": [
+      "nwx:moan3"
+    ]
+  },
+  "moan4": {
+    "sounds": [
+      "nwx:moan4"
+    ]
+  },
+  "skeet": {
+    "sounds": [
+      "nwx:skeet"
+    ]
+  },
+  "orthodox": {
+    "sounds": [
+      "nwx:orthodox"
+    ]
+  },
+  "boolean": {
+    "sounds": [
+      "nwx:boolean"
+    ]
+  },
+  "scroll": {
+    "sounds": [
+      "nwx:scroll"
+    ]
+  },
+  "swipein": {
+    "sounds": [
+      "nwx:swipein"
+    ]
+  },
+  "swipeout": {
+    "sounds": [
+      "nwx:swipeout"
+    ]
+  },
+  "pmsound": {
+    "sounds": [
+      "nwx:pmsound"
+    ]
+  },
+  "rifk": {
+    "sounds": [
+      "nwx:rifk"
+    ]
+  },
+  "cutie": {
+    "sounds": [
+      "nwx:cutie"
+    ]
+  }
+}

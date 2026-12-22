@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "nwx",
+  "version": "${version}",
+  "icon": "icon.png",
+  "name": "NWX",
+  "description": "Minecraft PvP client with self-destruct.",
+  "authors": [
+    {
+      "name": "pan4ur"
+    },
+    {
+      "name": "06ED"
+    }
+  ],
+  "license": "GNU General Public License v3.0",
+  "accessWidener": "nwx.accesswidener",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "dev.nwx.NWX"
+    ]
+  },
+  "mixins": [
+    "nwx.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "~1.21",
+    "java": ">=21"
+  },
+  "suggests": {
+    "sodium": "*",
+    "exordium": "*",
+    "starlight": "*",
+    "ias": "*",
+    "viafabricplus": "*"
+  }
+}

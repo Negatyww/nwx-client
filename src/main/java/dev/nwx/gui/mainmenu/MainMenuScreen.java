@@ -1,0 +1,148 @@
+package dev.nwx.gui.mainmenu;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.screen.option.OptionsScreen;
+import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import org.jetbrains.annotations.NotNull;
+import dev.nwx.api.IAddon;
+import dev.nwx.core.Managers;
+import dev.nwx.core.manager.client.ModuleManager;
+import dev.nwx.gui.font.FontRenderers;
+import dev.nwx.utility.ThunderUtility;
+import dev.nwx.utility.render.Render2DEngine;
+import dev.nwx.utility.render.TextureStorage;
+
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static dev.nwx.features.modules.Module.mc;
+
+public class MainMenuScreen extends Screen {
+    private final List<MainMenuButton> buttons = new ArrayList<>();
+    public boolean confirm = false;
+    public static int ticksActive;
+
+    protected MainMenuScreen() {
+        super(Text.of("THMainMenuScreen"));
+        INSTANCE = this;
+
+        buttons.add(new MainMenuButton(-110, -70, I18n.translate("menu.singleplayer").toUpperCase(Locale.ROOT), () -> mc.setScreen(new SelectWorldScreen(this))));
+        buttons.add(new MainMenuButton(4, -70, I18n.translate("menu.multiplayer").toUpperCase(Locale.ROOT), () -> mc.setScreen(new MultiplayerScreen(this))));
+        buttons.add(new MainMenuButton(-110, -29, I18n.translate("menu.options")
+                .toUpperCase(Locale.ROOT)
+                .replace(".", ""), () -> mc.setScreen(new OptionsScreen(this, mc.options))));
+        buttons.add(new MainMenuButton(4, -29, "CLICKGUI", () -> ModuleManager.clickGui.setGui()));
+        buttons.add(new MainMenuButton(-110, 12, I18n.translate("menu.quit").toUpperCase(Locale.ROOT), mc::scheduleStop, true));
+    }
+
+    private static MainMenuScreen INSTANCE = new MainMenuScreen();
+
+    public static MainMenuScreen getInstance() {
+        ticksActive = 0;
+
+        if (INSTANCE == null) {
+            INSTANCE = new MainMenuScreen();
+        }
+        return INSTANCE;
+    }
+
+    @Override
+    public void tick() {
+        ticksActive++;
+
+        if (ticksActive > 400) {
+            ticksActive = 0;
+        }
+    }
+
+    @Override
+    public void render(@NotNull DrawContext context, int mouseX, int mouseY, float delta) {
+        float halfOfWidth = mc.getWindow().getScaledWidth() / 2f;
+        float halfOfHeight = mc.getWindow().getScaledHeight() / 2f;
+
+        float mainX = halfOfWidth - 120f;
+        float mainY = halfOfHeight - 80f;
+        float mainWidth = 240f;
+        float mainHeight = 140;
+
+        // Render2DEngine.drawMainMenuShader(context.getMatrices(), 0, 0, halfOfWidth * 2f, halfOfHeight * 2);
+        renderBackground(context, mouseX, mouseY, delta);
+
+        Render2DEngine.drawHudBase(context.getMatrices(), mainX, mainY, mainWidth, mainHeight, 20);
+
+        buttons.forEach(b -> b.onRender(context, mouseX, mouseY));
+
+        boolean hoveredLogo = Render2DEngine.isHovered(mouseX, mouseY, (int) (halfOfWidth - 120), (int) (halfOfHeight - 130), 210, 50);
+
+        FontRenderers.thglitchBig.drawCenteredString(context.getMatrices(), "NWX", (int) (halfOfWidth), (int) (halfOfHeight - 120), new Color(255, 255, 255, hoveredLogo ? 230 : 180).getRGB());
+
+        boolean hovered = Render2DEngine.isHovered(mouseX, mouseY, halfOfWidth - 50, halfOfHeight + 70, 100, 10);
+
+        FontRenderers.sf_medium.drawCenteredString(context.getMatrices(), "<-- Back to default menu", halfOfWidth, halfOfHeight + 70, hovered ? -1 : Render2DEngine.applyOpacity(-1, 0.6f));
+
+        int offsetY = 10;
+        for (String change : ThunderUtility.changeLog) {
+            String prefix = getPrefix(change);
+            FontRenderers.sf_medium.drawString(context.getMatrices(), prefix, 10, offsetY, Render2DEngine.applyOpacity(-1, 0.4f));
+            offsetY += 10;
+        }
+
+        int totalAddonsLoaded = Managers.ADDON.getTotalAddons();
+        String addonsText = "Addons Loaded: " + totalAddonsLoaded;
+        int screenWidth = mc.getWindow().getScaledWidth();
+        int textWidth = (int) FontRenderers.sf_bold.getStringWidth(addonsText);
+        int textX = screenWidth - textWidth - 5;
+        FontRenderers.sf_bold.drawString(context.getMatrices(), addonsText, textX, 5, Color.WHITE.getRGB());
+
+        int offset = 0;
+        for (IAddon addon : Managers.ADDON.getAddons()) {
+            // for (String addon : Arrays.asList("Addon", "Addon2", "Addon3", "Addon4", "Addon5")) {
+            textWidth = (int) FontRenderers.sf_bold.getStringWidth(addon.getName() + " |");
+            textX = screenWidth - textWidth - 5;
+            FontRenderers.sf_bold.drawString(context.getMatrices(), addon.getName() + Formatting.WHITE + " |", textX, 13 + offset, Color.GRAY.getRGB());
+            offset += 9;
+        }
+    }
+
+    private static @NotNull String getPrefix(@NotNull String change) {
+        String prefix = "";
+        if (change.contains("[+]")) {
+            change = change.replace("[+] ", "");
+            prefix = Formatting.GREEN + "[+] " + Formatting.RESET;
+        } else if (change.contains("[-]")) {
+            change = change.replace("[-] ", "");
+            prefix = Formatting.RED + "[-] " + Formatting.RESET;
+        } else if (change.contains("[/]")) {
+            change = change.replace("[/] ", "");
+            prefix = Formatting.LIGHT_PURPLE + "[/] " + Formatting.RESET;
+        } else if (change.contains("[*]")) {
+            change = change.replace("[*] ", "");
+            prefix = Formatting.GOLD + "[*] " + Formatting.RESET;
+        }
+        return prefix + change;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        float halfOfWidth = mc.getWindow().getScaledWidth() / 2f;
+        float halfOfHeight = mc.getWindow().getScaledHeight() / 2f;
+        buttons.forEach(b -> b.onClick((int) mouseX, (int) mouseY));
+
+        if (Render2DEngine.isHovered(mouseX, mouseY, halfOfWidth - 50, halfOfHeight + 70, 100, 10)) {
+            confirm = true;
+            mc.setScreen(new TitleScreen());
+            confirm = false;
+        }
+
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+}
