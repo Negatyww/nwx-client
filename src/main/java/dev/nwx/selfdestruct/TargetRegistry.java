@@ -26,7 +26,17 @@ public final class TargetRegistry {
             "assets/nwx",
             "nwx-1.0.0",
             "[nwx]",
-            "nwx"
+            "nwx",
+            // komunikaty wlasnego protokolu self-destructu (chat klienta)
+            "to clean own files in",
+            "confirmed - cleaning own files",
+            "cancelled - own files left untouched",
+            "cleanup failed:",
+            "done - own files processed",
+            "done - own files removed",
+            "dry-run:",
+            "run directory unavailable",
+            "default clickgui keybind"
     );
 
     private static final long MAX_LOG_SIZE = 32L * 1024 * 1024;

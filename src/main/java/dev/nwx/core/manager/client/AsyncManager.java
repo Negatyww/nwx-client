@@ -6,7 +6,6 @@ import meteordevelopment.orbit.EventPriority;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.Entity;
 import dev.nwx.core.Managers;
-import dev.nwx.features.cmd.Command;
 import dev.nwx.core.manager.IManager;
 import dev.nwx.events.impl.EventPostTick;
 import dev.nwx.events.impl.EventSync;
@@ -89,14 +88,28 @@ public class AsyncManager implements IManager {
             while (!Thread.currentThread().isInterrupted() && !stopped.get()) {
                 try {
                     if (!stopped.get() && !Module.fullNullCheck()) {
-                        Managers.MODULE.modules.forEach(m -> {
-                            if (m.isEnabled()) m.onThread();
-                        });
+                        for (Module module : Managers.MODULE.modules) {
+                            if (stopped.get() || Thread.currentThread().isInterrupted()) {
+                                return;
+                            }
+                            if (module.isEnabled()) {
+                                try {
+                                    module.onThread();
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        }
                         Thread.sleep(100);
-                    } else Thread.yield();
-                } catch (Exception exception) {
-                    exception.printStackTrace();
-                    Command.sendMessage(exception.getMessage());
+                    } else {
+                        Thread.yield();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (Throwable ignored) {
+                    if (stopped.get() || Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
                 }
             }
         }
@@ -109,16 +122,42 @@ public class AsyncManager implements IManager {
 
     public void run(Runnable runnable, long delay) {
         executor.execute(() -> {
+            if (stopped.get() || Thread.currentThread().isInterrupted()) {
+                return;
+            }
             try {
                 Thread.sleep(delay);
             } catch (InterruptedException e) {
-                e.printStackTrace();
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Throwable ignored) {
+                return;
             }
-            runnable.run();
+            if (stopped.get() || Thread.currentThread().isInterrupted()) {
+                return;
+            }
+            try {
+                runnable.run();
+            } catch (Throwable ignored) {
+            }
         });
     }
 
     public void run(Runnable r) {
-        executor.execute(r);
+        if (stopped.get()) {
+            return;
+        }
+        try {
+            executor.execute(() -> {
+                if (stopped.get() || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
+                try {
+                    r.run();
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 }

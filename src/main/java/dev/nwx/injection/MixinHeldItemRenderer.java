@@ -78,7 +78,7 @@ public abstract class MixinHeldItemRenderer {
     }
     @ModifyArgs(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderFirstPersonItem(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/util/Hand;FLnet/minecraft/item/ItemStack;FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
     private void renderItem(Args args) {
-        if (ModuleManager.noRender.noSwing.getValue()) {
+        if (ModuleManager.noRender.isEnabled() && ModuleManager.noRender.noSwing.getValue()) {
             args.set(6, 0.0F);
         }
     }

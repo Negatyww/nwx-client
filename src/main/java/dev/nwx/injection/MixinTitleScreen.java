@@ -13,6 +13,7 @@ import dev.nwx.gui.mainmenu.MainMenuScreen;
 import dev.nwx.utility.render.TextureStorage;
 import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.features.modules.client.ClientSettings;
+import dev.nwx.selfdestruct.DestructController;
 
 import static dev.nwx.features.modules.Module.mc;
 import static dev.nwx.features.modules.client.ClientSettings.isRu;
@@ -25,16 +26,17 @@ public class MixinTitleScreen extends Screen {
 
     @Inject(method = "init", at = @At("RETURN"))
     public void postInitHook(CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (ClientSettings.customMainMenu.getValue() && !MainMenuScreen.getInstance().confirm && ModuleManager.clickGui.getBind().getKey() != -1) {
             mc.setScreen(MainMenuScreen.getInstance());
         }
         if (ModuleManager.clickGui.getBind().getKey() == -1) {
             DialogScreen dialogScreen2 = new DialogScreen(
                     TextureStorage.cutie,
-                    isRu() ? "Спасибо что скачали NWX!" : "Thank you for downloading NWX!",
-                    isRu() ? "Меню с функциями клиента открывается на клавишу - P" : "Menu with client modules is opened with the key - P",
-                    isRu() ? "Зайти в майн" : "Join on minecraft",
-                    isRu() ? "Закрыть майн" : "Close minecraft",
+                    isRu() ? "ĐˇĐżĐ°ŃĐ¸Đ±Đľ Ń‡Ń‚Đľ ŃĐşĐ°Ń‡Đ°Đ»Đ¸ NWX!" : "Thank you for downloading NWX!",
+                    isRu() ? "ĐśĐµĐ˝ŃŽ Ń Ń„ŃĐ˝ĐşŃ†Đ¸ŃŹĐĽĐ¸ ĐşĐ»Đ¸ĐµĐ˝Ń‚Đ° ĐľŃ‚ĐşŃ€Ń‹Đ˛Đ°ĐµŃ‚ŃŃŹ Đ˝Đ° ĐşĐ»Đ°Đ˛Đ¸ŃŃ - P" : "Menu with client modules is opened with the key - P",
+                    isRu() ? "Đ—Đ°ĐąŃ‚Đ¸ Đ˛ ĐĽĐ°ĐąĐ˝" : "Join on minecraft",
+                    isRu() ? "Đ—Đ°ĐşŃ€Ń‹Ń‚ŃŚ ĐĽĐ°ĐąĐ˝" : "Close minecraft",
                     () -> {
                         ModuleManager.clickGui.setBind(InputUtil.fromTranslationKey("key.keyboard.p").getCode(), false, false);
                         mc.setScreen(MainMenuScreen.getInstance());
@@ -48,7 +50,7 @@ public class MixinTitleScreen extends Screen {
                     TextureStorage.questionPic,
                     "Hello!",
                     "What's your language?",
-                    "Русский",
+                    "Đ ŃŃŃĐşĐ¸Đą",
                     "English",
                     () -> {
                         ClientSettings.language.setValue(ClientSettings.Language.RU);

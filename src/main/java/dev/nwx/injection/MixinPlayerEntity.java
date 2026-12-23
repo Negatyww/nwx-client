@@ -23,6 +23,7 @@ import dev.nwx.features.modules.client.Media;
 import dev.nwx.features.modules.combat.Aura;
 import dev.nwx.features.modules.movement.AutoSprint;
 import dev.nwx.features.modules.movement.Speed;
+import dev.nwx.selfdestruct.DestructController;
 
 import static dev.nwx.features.modules.Module.mc;
 
@@ -60,6 +61,7 @@ public class MixinPlayerEntity {
 
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void attackAHook2(Entity target, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         final EventAttack event = new EventAttack(target, false);
         NWX.EVENT_BUS.post(event);
         if (event.isCancelled()) {
@@ -69,6 +71,7 @@ public class MixinPlayerEntity {
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void onTravelhookPre(Vec3d movementInput, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (mc.player == null)
             return;
 
@@ -83,6 +86,7 @@ public class MixinPlayerEntity {
 
     @Inject(method = "travel", at = @At("RETURN"), cancellable = true)
     private void onTravelhookPost(Vec3d movementInput, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (mc.player == null)
             return;
         final EventPlayerTravel event = new EventPlayerTravel(movementInput, false);
@@ -95,16 +99,19 @@ public class MixinPlayerEntity {
 
     @Inject(method = "jump", at = @At("HEAD"))
     private void onJumpPre(CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         NWX.EVENT_BUS.post(new EventPlayerJump(true));
     }
 
     @Inject(method = "jump", at = @At("RETURN"))
     private void onJumpPost(CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         NWX.EVENT_BUS.post(new EventPlayerJump(false));
     }
 
     @Inject(method = "eatFood", at = @At("RETURN"))
     public void eatFoodHook(World world, ItemStack stack, FoodComponent foodComponent, CallbackInfoReturnable<ItemStack> cir) {
+        if (DestructController.get().isDestructed()) return;
         NWX.EVENT_BUS.post(new EventEatFood(cir.getReturnValue()));
     }
 

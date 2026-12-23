@@ -18,7 +18,7 @@ W tej społeczności „ghost client" **nie** znaczy „tylko legit moduły". Zn
 - Configi: `run/config/nwx` (`ConfigManager.MAIN_FOLDER`) — **memory-only**: przy starcie/zamknięciu i auto-save nic nie jest zapisywane. Katalogi powstają dopiero przy jawnym zapisie (np. `@cfg save`, zapis z GUI). Odczyt istniejących configów działa.
 - Wyłączone przy imporcie (ślad/telemetria): `syncVersion`, pobieranie contributorów/stargazerów/commitów z GitHuba, `TelemetryManager`, `RPC`, `UnHook`, `ModuleShutdownHook`, natywny katalog Discord, TrayIcon/notyfikacje systemowe, auto update-check.
 - **Self-destruct działa**: `dev.nwx.selfdestruct` (`DestructController`, `TargetRegistry`, `JarLockRelease`, `Cleaner`, `Verifier`) + moduł `SelfDestruct` (`Mode`: `DryRun` domyślnie / `PanicOnly` / `Execute`). `JarLockRelease` zamyka zipfs i podmienia/zamyka `KnotClassLoader` URLClassLoader, więc `mods/nwx-1.0.0.jar` znika od razu, mimo że Fabric trzyma go otwarty.
-- Brak `.git` w projekcie (brak commitów). Licencja: **GPL-3.0** (zachowany `LICENSE` i atrybucja w `fabric.mod.json`).
+- Repozytorium: `https://github.com/Negatyww/nwx-client`. Licencja: **GPL-3.0** (zachowany `LICENSE` i atrybucja w `fabric.mod.json`).
 
 ## 3. Stack
 
@@ -124,6 +124,8 @@ Powód: to wszystko zostawia więcej śladów, niż usuwa, i realnie może zepsu
 | 2026-12-22 | Self-destruct wpięty w bazę: DryRun/PanicOnly/Execute, kod potwierdzający na czacie, allowlista + deferred dla zablokowanego jara/logu, verifier |
 | 2026-12-22 | Weryfikacja: `gradlew build` OK, `runClient` startuje bez błędów mixinów, `run/config/nwx` nie powstaje, test logiki self-destructu `ALL PASS` |
 | 2026-12-22 | Naprawa wymuszonego usuwania jara: `Files.delete` na zablokowanym pliku rzucał `FileSystemException` (nie `AccessDeniedException`); dodano `JarLockRelease` (zamknięcie zipfs + podmiana/close `urlLoader` Fabric), catch `FileSystemException`, pre-load klas po usunięciu jara i fallback deferred w shutdown hooku. Test na izolowanej instancji: jar usunięty w trakcie gry, brak crash-reportu |
+| 2026-12-23 | Audyt po-panicowy: guardy `DestructController.isDestructed()` w hookach mixinów (m.in. `MixinInGameHud` — `WindowsScreen`, `MixinWorldRenderer.replaceShaderHook`), `Verifier` bez enum-switch (brak syntetycznej klasy `$1` po usunięciu jara), `Cleaner.preloadAfterDelete()` ładuje potrzebne klasy przed usunięciem jara, `Module.fullNullCheck()` zwraca true po destruct, panic resetuje stan gry/inputu i odpina managery, brak komunikatu sukcesu (czat jest czyszczony), markery logów obejmują komunikaty self-destruct |
+| 2026-12-23 | Weryfikacja na izolowanej instancji Fabric 0.20.1 (tymczasowy harness usunięty przed finalnym buildem): Execute po potwierdzeniu kodem → `CLEANED`, `mods/nwx-1.0.0.jar` usunięty w trakcie gry, `config/nwx` nie istnieje, własne linie z `logs/latest.log` usunięte (0 markerów klienta), przejście na `TitleScreen`/`GameMenuScreen` i dalsze ticki bez `NoClassDefFoundError`, brak crash-reportów; finalny build bez śladów selftest |
 
 ## 11. Git Commit Guidelines
 

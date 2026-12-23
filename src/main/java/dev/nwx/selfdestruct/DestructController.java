@@ -1,9 +1,13 @@
 package dev.nwx.selfdestruct;
 
 import dev.nwx.NWX;
+import dev.nwx.core.Core;
 import dev.nwx.core.Managers;
+import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.features.cmd.Command;
 import dev.nwx.features.modules.Module;
+import dev.nwx.utility.player.InteractionUtility;
+import dev.nwx.utility.world.ExplosionUtility;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.Icons;
@@ -39,6 +43,7 @@ public final class DestructController {
     private boolean cleanLogs;
     private boolean closeGame;
     private Thread cleanupThread;
+    private volatile String lastError;
 
     private DestructController() {
     }
@@ -58,6 +63,7 @@ public final class DestructController {
     public synchronized String getCode() {
         return code;
     }
+
 
     // ------------------------------------------------------------------
     // Etap (a): panic - tylko RAM, zero I/O
@@ -95,8 +101,91 @@ public final class DestructController {
         } catch (Throwable ignored) {
         }
 
+        // Stan statyczny klienta - czyscimy wszystko, co mogloby dalej
+        // wplywac na gre albo render/UI po panicu.
         try {
             NWX.gps_position = null;
+            NWX.TICK_TIMER = 1f;
+            NWX.copy_color = new java.awt.Color(-1);
+            NWX.currentKeyListener = null;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Core.lockSprint = false;
+            Core.serverSprint = false;
+            Core.hold_mouse0 = false;
+            Core.showSkull = false;
+            if (NWX.core != null && NWX.core.silentPackets != null) {
+                NWX.core.silentPackets.clear();
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            InteractionUtility.awaiting.clear();
+        } catch (Throwable ignored) {
+        }
+        try {
+            ExplosionUtility.terrainIgnore = false;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Managers.PROXY.setActiveProxy(null);
+        } catch (Throwable ignored) {
+        }
+
+        // Kilka modulow zostawia stan w samej grze - przywracamy go bez
+        // wolania niebezpiecznych onDisable (te ponizej sa sprawdzone: zero I/O,
+        // zero pakietow, zero czatu).
+        try {
+            if (ModuleManager.targetStrafe.isEnabled()) ModuleManager.targetStrafe.onDisable();
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (ModuleManager.strafe.isEnabled()) ModuleManager.strafe.onDisable();
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (ModuleManager.nuker.isEnabled()) ModuleManager.nuker.onDisable();
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (ModuleManager.worldTweaks.isEnabled() && client.world != null) {
+                ModuleManager.worldTweaks.onDisable();
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (ModuleManager.fakePlayer.isEnabled()
+                    || dev.nwx.features.modules.misc.FakePlayer.fakePlayer != null) {
+                ModuleManager.fakePlayer.onDisable();
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (client.player != null) {
+                client.player.noClip = false;
+                client.player.setNoGravity(false);
+                client.player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_STEP_HEIGHT).setBaseValue(0.6f);
+                if (client.player.getControllingVehicle() != null) {
+                    client.player.getControllingVehicle().noClip = false;
+                    client.player.getControllingVehicle().setNoGravity(false);
+                }
+                if (ModuleManager.flight.isEnabled() || ModuleManager.elytraPlus.isEnabled()
+                        || ModuleManager.boatFly.isEnabled() || ModuleManager.packetFly.isEnabled()) {
+                    client.player.getAbilities().flying = false;
+                    client.player.getAbilities().setFlySpeed(0.05f);
+                }
+            }
+            client.chunkCullingEnabled = true;
+            client.options.attackKey.setPressed(false);
+            client.options.useKey.setPressed(false);
+            client.options.sneakKey.setPressed(false);
+            client.options.forwardKey.setPressed(false);
+            client.options.backKey.setPressed(false);
+            client.options.leftKey.setPressed(false);
+            client.options.rightKey.setPressed(false);
+            client.options.jumpKey.setPressed(false);
+            client.options.sprintKey.setPressed(false);
         } catch (Throwable ignored) {
         }
 
@@ -282,58 +371,23 @@ public final class DestructController {
                                     boolean cleanLogs, boolean closeGame) {
         Thread thread = new Thread(() -> {
             try {
-                if (delay > 0) {
-                    Thread.sleep(delay * 1000L);
-                }
-            } catch (InterruptedException e) {
-                return;
-            }
-
-            synchronized (DestructController.this) {
-                if (state != State.COUNTDOWN) {
-                    return;
-                }
-                state = State.CLEANING;
-            }
-
-            Path run = runDirectory();
-            Cleaner.Result result;
-            if (run == null) {
-                result = new Cleaner.Result(false, false, List.of(), null,
-                        "run directory unavailable", java.util.Set.of());
-            } else {
-                List<DestructStep> steps = TargetRegistry.scan(run, wipeJar, wipeConfig, cleanLogs);
-                result = Cleaner.execute(steps, false, run);
-                if (result.success()) {
-                    List<String> leftovers = Verifier.leftovers(steps, result.deferred());
-                    if (!leftovers.isEmpty()) {
-                        result = result.withError(leftovers.get(0), "leftover after cleanup");
+                runCleanupThread(delay, wipeJar, wipeConfig, cleanLogs, closeGame);
+            } catch (Throwable t) {
+                lastError = t.getClass().getName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
+                boolean failed = false;
+                synchronized (DestructController.this) {
+                    if (state == State.CLEANING || state == State.COUNTDOWN) {
+                        state = State.FAILED;
+                        code = null;
+                        cleanupThread = null;
+                        failed = true;
                     }
                 }
-            }
-
-            synchronized (DestructController.this) {
-                state = result.success() ? State.CLEANED : State.FAILED;
-                code = null;
-                cleanupThread = null;
-            }
-
-            if (!result.success()) {
-                notifyClient("cleanup failed: " + (result.error() == null ? "unknown" : result.error())
-                        + (result.failedPath() == null ? "" : " (" + result.failedPath() + ")"));
-                return;
-            }
-
-            if (!result.deferred().isEmpty()) {
-                notifyClient("done - own files processed (" + result.deferred().size()
-                        + " locked - close the game to finish deleting them)");
-            } else {
-                notifyClient("done - own files removed");
-            }
-            if (closeGame) {
-                MinecraftClient client = MinecraftClient.getInstance();
-                if (client != null) {
-                    client.execute(client::scheduleStop);
+                if (failed) {
+                    try {
+                        notifyClient("cleanup failed: " + lastError);
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
         }, "Cleaner");
@@ -342,6 +396,75 @@ public final class DestructController {
             cleanupThread = thread;
         }
         thread.start();
+    }
+
+    private void runCleanupThread(int delay, boolean wipeJar, boolean wipeConfig,
+                                   boolean cleanLogs, boolean closeGame) {
+        if (delay > 0) {
+            try {
+                Thread.sleep(delay * 1000L);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+
+        synchronized (this) {
+            if (state != State.COUNTDOWN) {
+                return;
+            }
+            state = State.CLEANING;
+        }
+
+        Path run = runDirectory();
+        Cleaner.Result result;
+        if (run == null) {
+            result = new Cleaner.Result(false, false, List.of(), null,
+                    "run directory unavailable", java.util.Set.of());
+        } else {
+            List<DestructStep> steps = TargetRegistry.scan(run, wipeJar, wipeConfig, cleanLogs);
+            result = Cleaner.execute(steps, false, run);
+            if (result.success()) {
+                List<String> leftovers = Verifier.leftovers(steps, result.deferred());
+                if (!leftovers.isEmpty()) {
+                    result = result.withError(leftovers.get(0), "leftover after cleanup");
+                }
+            }
+        }
+
+        synchronized (this) {
+            state = result.success() ? State.CLEANED : State.FAILED;
+            code = null;
+            cleanupThread = null;
+        }
+
+        if (!result.success()) {
+            notifyClient("cleanup failed: " + (result.error() == null ? "unknown" : result.error())
+                    + (result.failedPath() == null ? "" : " (" + result.failedPath() + ")"));
+            return;
+        }
+
+        // Sukces = zero sladu w aktywnej sesji: nie zostawiamy komunikatu
+        // w chacie ani w HUD.
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null) {
+            try {
+                client.execute(() -> {
+                    try {
+                        if (client.inGameHud != null) {
+                            client.inGameHud.getChatHud().clear(true);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                });
+            } catch (Throwable ignored) {
+            }
+            if (closeGame) {
+                try {
+                    client.execute(client::scheduleStop);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
     }
 
     private static void notifyClient(String message) {

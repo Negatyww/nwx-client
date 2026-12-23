@@ -137,15 +137,20 @@ public final class Cleaner {
         // zaladowane zanim zniknie plik.
         String[] names = {
                 "dev.nwx.selfdestruct.Verifier",
+                "dev.nwx.selfdestruct.TargetRegistry",
                 "dev.nwx.selfdestruct.JarLockRelease",
                 "dev.nwx.selfdestruct.Cleaner$Result",
+                "dev.nwx.selfdestruct.DestructStep",
                 "dev.nwx.selfdestruct.DestructStep$Action",
+                "dev.nwx.selfdestruct.DestructController",
                 "dev.nwx.features.cmd.Command",
                 "dev.nwx.core.manager.client.CommandManager"
         };
         for (String name : names) {
             try {
-                Class.forName(name, false, loader);
+                // Inicjalizacja juz teraz - po usunieciu jara nie moze juz
+                // dojsc do zaladowania ani zainicjowania zadnej z tych klas.
+                Class.forName(name, true, loader);
             } catch (Throwable ignored) {
             }
         }

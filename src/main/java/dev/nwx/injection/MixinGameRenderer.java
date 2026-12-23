@@ -35,6 +35,7 @@ import dev.nwx.features.modules.player.NoEntityTrace;
 import dev.nwx.utility.math.FrameRateCounter;
 import dev.nwx.utility.render.BlockAnimationUtility;
 import dev.nwx.utility.render.Render3DEngine;
+import dev.nwx.selfdestruct.DestructController;
 
 import static dev.nwx.features.modules.Module.mc;
 
@@ -58,6 +59,7 @@ public abstract class MixinGameRenderer {
 
     @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiler/Profiler;pop()V", ordinal = 1, shift = At.Shift.BEFORE), method = "render")
     void postHudRenderHook(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         FrameRateCounter.INSTANCE.recordFrame();
     }
 
@@ -78,7 +80,7 @@ public abstract class MixinGameRenderer {
 
         Managers.MODULE.onRender3D(matrixStack);
         BlockAnimationUtility.onRender(matrixStack);
-        Render3DEngine.onRender3D(matrixStack); // <- не двигать
+        Render3DEngine.onRender3D(matrixStack); // <- Ă„ÂĂ‹ĹĄĂ„ÂĂ‚Âµ Ă„ÂĂ‚Â´Ă„ÂĂ‹â€şĂ„ÂĂ‚Â¸Ă„ÂÄąâ€šĂ„ÂĂ‚Â°ÄąÂĂ˘â‚¬ĹˇÄąÂÄąĹˇ
 
         RenderSystem.getModelViewStack().popMatrix();
         RenderSystem.applyModelViewMatrix();
@@ -98,6 +100,7 @@ public abstract class MixinGameRenderer {
 
     @Inject(method = "loadPrograms", at = @At(value = "RETURN"))
     private void loadSatinPrograms(ResourceFactory factory, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         ReloadableShaderEffectManager.INSTANCE.reload(factory);
     }
 

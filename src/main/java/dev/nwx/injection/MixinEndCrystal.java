@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.nwx.utility.interfaces.ICrystal;
+import dev.nwx.selfdestruct.DestructController;
 
 @Mixin(EndCrystalEntity.class)
 public class MixinEndCrystal implements ICrystal {
@@ -27,6 +28,7 @@ public class MixinEndCrystal implements ICrystal {
 
     @Inject(method = "tick", at = {@At("HEAD")})
     public void tickHook(CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (cooldown > 0)
             cooldown--;
     }

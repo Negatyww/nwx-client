@@ -20,6 +20,7 @@ import dev.nwx.core.manager.client.ProxyManager;
 import dev.nwx.events.impl.ClientClickEvent;
 import dev.nwx.gui.misc.DialogScreen;
 import dev.nwx.features.modules.client.ClientSettings;
+import dev.nwx.selfdestruct.DestructController;
 import dev.nwx.utility.math.MathUtility;
 import dev.nwx.utility.render.Render2DEngine;
 import dev.nwx.utility.render.TextureStorage;
@@ -41,6 +42,7 @@ public abstract class MixinScreen {
 
     @Inject(method = "handleTextClick", at = @At(value = "INVOKE", target = "Lorg/slf4j/Logger;error(Ljava/lang/String;Ljava/lang/Object;)V", ordinal = 1, remap = false), cancellable = true)
     private void onRunCommand(Style style, CallbackInfoReturnable<Boolean> cir) {
+        if (DestructController.get().isDestructed()) return;
         if (Objects.requireNonNull(style.getClickEvent()) instanceof ClientClickEvent clientClickEvent && clientClickEvent.getValue().startsWith(Managers.COMMAND.getPrefix()))
             try {
                 CommandManager manager = Managers.COMMAND;
@@ -52,6 +54,8 @@ public abstract class MixinScreen {
 
     @Inject(method = "filesDragged", at = @At("HEAD"))
     public void filesDragged(List<Path> paths, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
+        if (paths.isEmpty()) return;
         String configPath = paths.get(0).toString();
         File cfgFile = new File(configPath);
         String fileName = cfgFile.getName();
@@ -59,10 +63,10 @@ public abstract class MixinScreen {
         if (fileName.contains(".th")) {
             DialogScreen dialogScreen = new DialogScreen(
                     TextureStorage.questionPic,
-                    isRu() ? "Обнаружен конфиг!" : "Config detected!",
-                    isRu() ? "Ты действительно хочешь загрузить " + fileName + "?" : "Are you sure you want to load " + fileName + "?",
-                    isRu() ? "Да" : "Yes", 
-                    isRu() ? "Нет" : "No",
+                    isRu() ? "Ä‚â€žĂ‚ÂĂ„Ä…Ă„ÄľÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â±Ä‚â€žĂ‚ÂÄ‚â€ąÄąÄ„Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ă„Ä…Ă‚ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ă„Ä…Ă‚ÂÄ‚â€šĂ‚ÂÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â¶Ä‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµÄ‚â€žĂ‚ÂÄ‚â€ąÄąÄ„ Ä‚â€žĂ‚ÂĂ„Ä…ÄąĹźÄ‚â€žĂ‚ÂÄ‚â€žĂ„ÄľÄ‚â€žĂ‚ÂÄ‚â€ąÄąÄ„Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąÄľÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â¸Ä‚â€žĂ‚ÂĂ„Ä…Ă˘â‚¬Ĺˇ!" : "Config detected!",
+                    isRu() ? "Ä‚â€žĂ‚ÂÄ‚â€ąĂ‚ÂĂ„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬Ă„â€¦ Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â´Ä‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµÄ‚â€žĂ‚ÂÄ‚â€žĂ˘â‚¬Â¦Ă„Ä…Ă‚ÂÄ‚â€šĂ‚ÂĂ„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ä‚â€žĂ‚ÂÄ‚â€ąĂ˘â‚¬ĹźÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â¸Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ä‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â»Ă„Ä…Ă‚ÂĂ„Ä…ÄąË‡Ä‚â€žĂ‚ÂÄ‚â€ąÄąÄ„Ä‚â€žĂ‚ÂÄ‚â€žĂ„Äľ Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬Ă‚Â¦Ä‚â€žĂ‚ÂÄ‚â€žĂ„ÄľĂ„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬Ă‹â€ˇÄ‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµĂ„Ä…Ă‚ÂÄ‚â€šĂ‚ÂĂ„Ä…Ă‚ÂĂ„Ä…ÄąË‡ Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â·Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ä‚â€žĂ‚ÂĂ„Ä…Ă˘â‚¬ĹˇĂ„Ä…Ă‚ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ă„Ä…Ă‚ÂÄ‚â€šĂ‚ÂÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â·Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â¸Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ă„Ä…Ă‚ÂĂ„Ä…ÄąË‡ " + fileName + "?" : "Are you sure you want to load " + fileName + "?",
+                    isRu() ? "Ä‚â€žĂ‚ÂÄ‚ËĂ˘â€šÂ¬ÄąÄ„Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â°" : "Yes", 
+                    isRu() ? "Ä‚â€žĂ‚ÂĂ„Ä…Ă„â€žÄ‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµĂ„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡" : "No",
                     () -> {
                         Managers.MODULE.onUnload("none");
                         Managers.CONFIG.load(cfgFile);
@@ -74,10 +78,10 @@ public abstract class MixinScreen {
         } else if (fileName.contains(".txt")){
             DialogScreen dialogScreen2 = new DialogScreen(
                     TextureStorage.questionPic,
-                    isRu() ? "Обнаружен текстовый файл!" : "Text file detected!",
-                    isRu() ? "Импортировать файл " + fileName + " как" : "Import file " + fileName + " as",
-                    isRu() ? "Прокси" : "Proxies", 
-                    isRu() ? "Забить" : "Cancel",
+                    isRu() ? "Ä‚â€žĂ‚ÂĂ„Ä…Ă„ÄľÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â±Ä‚â€žĂ‚ÂÄ‚â€ąÄąÄ„Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ă„Ä…Ă‚ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ă„Ä…Ă‚ÂÄ‚â€šĂ‚ÂÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â¶Ä‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµÄ‚â€žĂ‚ÂÄ‚â€ąÄąÄ„ Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ä‚â€žĂ‚ÂÄ‚â€šĂ‚ÂµÄ‚â€žĂ‚ÂĂ„Ä…ÄąĹźĂ„Ä…Ă‚ÂÄ‚â€šĂ‚ÂĂ„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ä‚â€žĂ‚ÂÄ‚â€žĂ„ÄľÄ‚â€žĂ‚ÂÄ‚â€ąĂ˘â‚¬ĹźĂ„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬Ă„â€¦Ä‚â€žĂ‚ÂÄ‚â€žĂ˘â‚¬Â¦ Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąÄľÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ä‚â€žĂ‚ÂÄ‚â€žĂ˘â‚¬Â¦Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â»!" : "Text file detected!",
+                    isRu() ? "Ä‚â€žĂ‚ÂÄ‚â€šĂ‚ÂÄ‚â€žĂ‚ÂÄ‚â€žĂ‹ĹĄÄ‚â€žĂ‚ÂĂ„Ä…Ă„ËťÄ‚â€žĂ‚ÂÄ‚â€žĂ„ÄľĂ„Ä…Ă‚ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â¸Ă„Ä…Ă‚ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ä‚â€žĂ‚ÂÄ‚â€žĂ„ÄľÄ‚â€žĂ‚ÂÄ‚â€ąĂ˘â‚¬ĹźÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ă„Ä…Ă‚ÂĂ„Ä…ÄąË‡ Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąÄľÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ä‚â€žĂ‚ÂÄ‚â€žĂ˘â‚¬Â¦Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â» " + fileName + " Ä‚â€žĂ‚ÂĂ„Ä…ÄąĹźÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ä‚â€žĂ‚ÂĂ„Ä…ÄąĹź" : "Import file " + fileName + " as",
+                    isRu() ? "Ä‚â€žĂ‚ÂĂ„Ä…ÄąĹşĂ„Ä…Ă‚ÂÄ‚ËĂ˘â‚¬ĹˇĂ‚Â¬Ä‚â€žĂ‚ÂÄ‚â€žĂ„ÄľÄ‚â€žĂ‚ÂĂ„Ä…ÄąĹźĂ„Ä…Ă‚ÂÄ‚â€šĂ‚ÂÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â¸" : "Proxies", 
+                    isRu() ? "Ä‚â€žĂ‚ÂÄ‚ËĂ˘â€šÂ¬Ă˘â‚¬ĹĄÄ‚â€žĂ‚ÂÄ‚â€šĂ‚Â°Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â±Ä‚â€žĂ‚ÂÄ‚â€šĂ‚Â¸Ă„Ä…Ă‚ÂÄ‚ËĂ˘â€šÂ¬ÄąË‡Ă„Ä…Ă‚ÂĂ„Ä…ÄąË‡" : "Cancel",
                     () -> {
                         try {
                             try (BufferedReader reader = new BufferedReader(new FileReader(cfgFile))) {
@@ -113,6 +117,7 @@ public abstract class MixinScreen {
 
     @Inject(method = "renderPanoramaBackground", at = @At("HEAD"), cancellable = true)
     public void renderPanoramaBackgroundHook(DrawContext context, float delta, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (ClientSettings.customPanorama.getValue() && mc.world == null) {
             ci.cancel();
             Render2DEngine.drawMainMenuShader(context.getMatrices(), 0, 0, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());

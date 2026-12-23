@@ -26,29 +26,28 @@ public final class Verifier {
             if (deferred != null && deferred.contains(step.path().normalize())) {
                 continue;
             }
-            switch (step.action()) {
-                case DELETE_FILE -> {
-                    if (Files.exists(step.path())) {
-                        leftovers.add(step.path().toString());
-                    }
+            // Brak switch po enum - javac tworzy wtedy syntetyczna klase Verifier$1,
+            // ktora ladowalaby sie dopiero po usunieciu wlasnego jara.
+            DestructStep.Action action = step.action();
+            if (action == DestructStep.Action.DELETE_FILE) {
+                if (Files.exists(step.path())) {
+                    leftovers.add(step.path().toString());
                 }
-                case PRUNE_EMPTY_DIRS -> {
-                    if (Files.isDirectory(step.path())) {
-                        leftovers.add(step.path().toString());
-                    }
+            } else if (action == DestructStep.Action.PRUNE_EMPTY_DIRS) {
+                if (Files.isDirectory(step.path())) {
+                    leftovers.add(step.path().toString());
                 }
-                case STRIP_LOG_LINES -> {
-                    try {
-                        if (Files.isRegularFile(step.path())) {
-                            boolean ownLines = Files.readAllLines(step.path(), StandardCharsets.UTF_8).stream()
-                                    .anyMatch(TargetRegistry::isOwnLogLine);
-                            if (ownLines) {
-                                leftovers.add(step.path().toString());
-                            }
+            } else if (action == DestructStep.Action.STRIP_LOG_LINES) {
+                try {
+                    if (Files.isRegularFile(step.path())) {
+                        boolean ownLines = Files.readAllLines(step.path(), StandardCharsets.UTF_8).stream()
+                                .anyMatch(TargetRegistry::isOwnLogLine);
+                        if (ownLines) {
+                            leftovers.add(step.path().toString());
                         }
-                    } catch (IOException e) {
-                        leftovers.add(step.path() + " (unreadable)");
                     }
+                } catch (IOException e) {
+                    leftovers.add(step.path() + " (unreadable)");
                 }
             }
         }

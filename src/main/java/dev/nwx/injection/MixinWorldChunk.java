@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.nwx.NWX;
 import dev.nwx.events.impl.EventSetBlockState;
+import dev.nwx.selfdestruct.DestructController;
 
 @Mixin({WorldChunk.class})
 public class MixinWorldChunk {
@@ -20,6 +21,7 @@ public class MixinWorldChunk {
 
     @Inject(method = "setBlockState", at = @At("RETURN"))
     private void setBlockStateHook(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> cir) {
+        if (DestructController.get().isDestructed()) return;
         if (world.isClient) {
             NWX.EVENT_BUS.post(new EventSetBlockState(pos, cir.getReturnValue(), state));
         }

@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.nwx.NWX;
 import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.features.modules.client.ClientSettings;
+import dev.nwx.selfdestruct.DestructController;
 
 import java.util.Comparator;
 import java.util.List;
@@ -26,6 +27,7 @@ public class MixinPlayerListHud {
 
     @Inject(method = "collectPlayerEntries", at = @At("HEAD"), cancellable = true)
     private void collectPlayerEntriesHook(CallbackInfoReturnable<List<PlayerListEntry>> cir) {
+        if (DestructController.get().isDestructed()) return;
         if (ClientSettings.futureCompatibility.getValue())
             return;
 

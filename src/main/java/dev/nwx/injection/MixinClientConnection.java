@@ -11,6 +11,7 @@ import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.core.manager.client.ProxyManager;
 import dev.nwx.events.impl.PacketEvent;
 import dev.nwx.features.modules.Module;
+import dev.nwx.selfdestruct.DestructController;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.listener.PacketListener;
 import net.minecraft.network.packet.Packet;
@@ -99,6 +100,7 @@ public class MixinClientConnection {
     // Thanks to Meteor
     @Inject(method = "addHandlers", at = @At("RETURN"))
     private static void addHandlersHook(ChannelPipeline pipeline, NetworkSide side, boolean local, PacketSizeLogger packetSizeLogger, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         ProxyManager.ThProxy proxy = Managers.PROXY.getActiveProxy();
         if (proxy != null && side == NetworkSide.CLIENTBOUND && !local)
             pipeline.addFirst(new Socks5ProxyHandler(new InetSocketAddress(proxy.getIp(), proxy.getPort()), proxy.getL(), proxy.getP()));

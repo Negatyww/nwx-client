@@ -3,6 +3,7 @@ package dev.nwx.injection;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.Team;
+import dev.nwx.selfdestruct.DestructController;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,6 +19,7 @@ public abstract class MixinScoreBoard {
 
     @Inject(method = "removeScoreHolderFromTeam", at = @At("HEAD"), cancellable = true)
     public void removeScoreHolderFromTeamHook(String scoreHolderName, Team team, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         ci.cancel();
         if (teamsByScoreHolder.get(scoreHolderName) != team) {
             //("Player is either on another team or not on any team. Cannot remove from team '" + team.getName() + "'.");

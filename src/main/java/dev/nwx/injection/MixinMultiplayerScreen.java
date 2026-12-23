@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.gui.windows.WindowsScreen;
 import dev.nwx.gui.windows.impl.*;
+import dev.nwx.selfdestruct.DestructController;
 
 import static dev.nwx.core.manager.IManager.mc;
 
@@ -22,7 +23,8 @@ public abstract class MixinMultiplayerScreen extends Screen {
 
     @Inject(method = "init", at = @At("RETURN"))
     private void initHook(CallbackInfo ci) {
-        ButtonWidget.Builder builder = ButtonWidget.builder(Text.literal("⚡"), button -> mc.setScreen(
+        if (DestructController.get().isDestructed()) return;
+        ButtonWidget.Builder builder = ButtonWidget.builder(Text.literal("Ă˘ĹˇË‡"), button -> mc.setScreen(
                 new WindowsScreen(
                         MacroWindow.get(ModuleManager.windows.macroPos.getValue().getX() * mc.getWindow().getScaledWidth(), ModuleManager.windows.macroPos.getValue().getY() * mc.getWindow().getScaledHeight(), ModuleManager.windows.macroPos),
                         ConfigWindow.get(ModuleManager.windows.configPos.getValue().getX() * mc.getWindow().getScaledWidth(), ModuleManager.windows.configPos.getValue().getY() * mc.getWindow().getScaledHeight(), ModuleManager.windows.configPos),

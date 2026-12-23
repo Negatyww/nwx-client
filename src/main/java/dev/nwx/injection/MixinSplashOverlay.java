@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import dev.nwx.features.modules.client.ClientSettings;
+import dev.nwx.selfdestruct.DestructController;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.utility.render.Render2DEngine;
@@ -36,6 +37,7 @@ public abstract class MixinSplashOverlay {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     public void render(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (!ClientSettings.customLoadingScreen.getValue())
             return;
         ci.cancel();

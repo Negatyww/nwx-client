@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.nwx.utility.world.ExplosionUtility;
+import dev.nwx.selfdestruct.DestructController;
 
 import static dev.nwx.features.modules.Module.mc;
 
@@ -17,6 +18,7 @@ import static dev.nwx.features.modules.Module.mc;
 public abstract class MixinWorld {
     @Inject(method = "getBlockState", at = @At("HEAD"), cancellable = true)
     public void blockStateHook(BlockPos pos, CallbackInfoReturnable<BlockState> cir) {
+        if (DestructController.get().isDestructed()) return;
         if (ExplosionUtility.terrainIgnore && mc.world != null && !mc.world.isInBuildLimit(pos)) {
             WorldChunk worldChunk = mc.world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
 

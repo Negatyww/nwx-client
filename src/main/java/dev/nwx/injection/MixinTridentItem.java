@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.nwx.NWX;
 import dev.nwx.core.manager.client.ModuleManager;
 import dev.nwx.events.impl.UseTridentEvent;
+import dev.nwx.selfdestruct.DestructController;
 
 import static dev.nwx.NWX.mc;
 
@@ -24,6 +25,7 @@ public abstract class MixinTridentItem {
 
     @Inject(method = "onStoppedUsing", at = @At(value = "HEAD"), cancellable = true)
     public void onStoppedUsingHook(ItemStack stack, World world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         if (user == mc.player && EnchantmentHelper.getTridentSpinAttackStrength(stack, mc.player) > 0) {
             UseTridentEvent e = new UseTridentEvent();
             NWX.EVENT_BUS.post(e);

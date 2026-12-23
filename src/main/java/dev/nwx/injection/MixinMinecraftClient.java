@@ -31,6 +31,7 @@ import dev.nwx.events.impl.*;
 import dev.nwx.gui.clickui.ClickGUI;
 import dev.nwx.gui.font.FontRenderers;
 import dev.nwx.features.modules.Module;
+import dev.nwx.selfdestruct.DestructController;
 import dev.nwx.utility.render.WindowResizeCallback;
 
 import java.io.IOException;
@@ -98,6 +99,7 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "onResolutionChanged", at = @At("TAIL"))
     private void captureResize(CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         WindowResizeCallback.EVENT.invoker().onResized((MinecraftClient) (Object) this, this.window);
     }
 
@@ -116,6 +118,14 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     public void setScreenHookPre(Screen screen, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) {
+            // Po panicu zaden ekran klienta nie ma prawa wrocic (jego klasy
+            // moga juz nie istniec po usunieciu jara).
+            if (screen != null && screen.getClass().getName().startsWith("dev.nwx.")) {
+                ci.cancel();
+            }
+            return;
+        }
         if (Module.fullNullCheck()) return;
         EventScreen event = new EventScreen(screen);
         NWX.EVENT_BUS.post(event);
@@ -184,6 +194,7 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void doAttackHook(CallbackInfoReturnable<Boolean> cir) {
+        if (DestructController.get().isDestructed()) return;
         final EventAttack event = new EventAttack(null, true);
         NWX.EVENT_BUS.post(event);
         if (event.isCancelled()) {
@@ -193,6 +204,7 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
     private void handleBlockBreakingHook(boolean breaking, CallbackInfo ci) {
+        if (DestructController.get().isDestructed()) return;
         EventHandleBlockBreaking event = new EventHandleBlockBreaking();
         NWX.EVENT_BUS.post(event);
         if (event.isCancelled()) {
